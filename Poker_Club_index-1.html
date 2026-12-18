@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Poker Club · 好友炸金花</title>
+<style>
+:root{--gold:#d7b56d;--felt:#0d493b;--bg:#07110f;--muted:#9bb0a8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17352d,#07110f 65%);color:#f4f1e8;font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+header{height:64px;border-bottom:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.logo{font-weight:800;letter-spacing:2px;color:var(--gold);font-size:19px}.tag{font-size:11px;color:var(--muted);letter-spacing:2px}
+main{max-width:1000px;margin:28px auto;padding:0 16px}.panel{background:#101d19;border:1px solid #ffffff18;border-radius:18px;padding:22px;box-shadow:0 18px 50px #0005}
+h1{font-size:25px;margin:0 0 7px}.sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap}input{background:#07110f;border:1px solid #ffffff25;color:white;border-radius:10px;padding:13px 14px;min-width:0;flex:1;font-size:15px}
+button{border:0;border-radius:10px;padding:13px 18px;background:linear-gradient(135deg,#e7ca86,#b98d42);color:#17130b;font-weight:800;cursor:pointer}
+button.secondary{background:#22332d;color:#eee;border:1px solid #ffffff20}button:disabled{opacity:.4}
+.hidden{display:none!important}.roomhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.code{font-size:20px;color:var(--gold);letter-spacing:3px;font-weight:800}.table{margin:22px 0;background:radial-gradient(ellipse,#17614c,#0b382d 70%);border:10px solid #49351f;border-radius:48%;min-height:300px;padding:26px 18px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;box-shadow:inset 0 0 35px #001b12,0 12px 30px #0008}
+.player{background:#071b16cc;border:1px solid #ffffff30;border-radius:13px;padding:12px;min-width:130px;text-align:center}.player.active{border-color:var(--gold);box-shadow:0 0 16px #d7b56d55}.avatar{font-size:25px}.pname{font-weight:700;margin:5px}.meta{font-size:12px;color:#c1d1c9}.status{font-size:11px;color:var(--gold);margin-top:5px}
+.center{width:100%;text-align:center;color:#e7d6a8}.pot{font-size:20px;font-weight:800;margin:8px}
+.cards{display:flex;gap:7px;justify-content:center;margin:15px 0}.card{width:56px;height:78px;background:#f7f4ec;border-radius:7px;color:#161616;display:flex;flex-direction:column;justify-content:space-between;padding:6px;font-size:18px;font-weight:800;box-shadow:0 3px 8px #0008}.red{color:#c53c37}.back{background:linear-gradient(135deg,#263f66,#101d35);border:2px solid #d7b56d;color:#e7ca86;align-items:center;justify-content:center}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}.actions button{min-width:95px}.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:13px}.toast{color:#ffd98b;min-height:22px;margin:12px 0;text-align:center}
+footer{text-align:center;color:#657b72;font-size:11px;padding:26px}
+@media(max-width:600px){header{padding:0 15px}.table{border-width:7px;min-height:250px;border-radius:35px;padding:15px}.player{min-width:105px;padding:9px}.card{width:48px;height:68px}main{margin:18px auto}}
+</style></head><body>
+<header><div class="logo">♠ POKER CLUB</div><div class="tag">PRIVATE TABLE · FRIENDS ONLY</div></header>
+<main>
+<section id="lobby" class="panel"><h1>私人牌桌</h1><div class="sub">创建房间，邀请朋友，开始一局轻松的炸金花。</div>
+<div class="row" style="margin-bottom:12px"><input id="name" maxlength="16" placeholder="输入你的昵称" value="玩家"></div>
+<div class="row"><button id="create">创建房间</button><input id="roomcode" inputmode="numeric" maxlength="6" placeholder="输入 6 位房间号"><button class="secondary" id="join">加入房间</button></div>
+<div class="hint">纯娱乐体验 · 虚拟筹码 · 不支持现金下注或提现</div></section>
+<section id="game" class="panel hidden">
+<div class="roomhead"><div><div class="tag">PRIVATE ROOM</div><div class="code" id="code"></div></div><div class="row"><button class="secondary" id="copy">复制邀请链接</button><button id="start">开始游戏</button></div></div>
+<div class="toast" id="toast"></div>
+<div class="table" id="players"></div>
+<div style="text-align:center"><div class="tag">YOUR HAND</div><div class="cards" id="mycards"></div><div id="handname" class="meta"></div></div>
+<div class="actions" id="actions"><button class="secondary" data-action="see">看牌</button><button data-action="call">跟注</button><button data-action="raise">加注</button><button class="secondary" data-action="compare">比牌</button><button class="secondary" data-action="fold">弃牌</button></div>
+<div class="hint" id="turnhint">等待玩家加入……</div>
+</section>
+</main><footer>POKER CLUB · FRIENDS TABLE · VIRTUAL CHIPS ONLY</footer>
+<script src="/socket.io/socket.io.js"></script><script>
+const socket=io();let state=null;const $=id=>document.getElementById(id);
+function notify(t){$("toast").textContent=t;setTimeout(()=>{if($("toast").textContent===t)$("toast").textContent=""},3500)}
+function enter(){ $("lobby").classList.add("hidden");$("game").classList.remove("hidden"); }
+$("create").onclick=()=>socket.emit("room:create",{name:$("name").value});
+$("join").onclick=()=>socket.emit("room:join",{code:$("roomcode").value,name:$("name").value});
+$("copy").onclick=async()=>{const url=location.origin+location.pathname+"?room="+state.code;try{await navigator.clipboard.writeText(url);notify("邀请链接已复制，发给好友即可加入")}catch(e){prompt("复制邀请链接",url)}};
+$("start").onclick=()=>socket.emit(state.status==="finished"?"game:next":"game:start");
+document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>socket.emit("game:action",{action:b.dataset.action,amount:state.currentBet+10}));
+socket.on("connect",()=>{const c=new URLSearchParams(location.search).get("room");if(c){$("roomcode").value=c;$("join").click()}});
+socket.on("error:msg",notify);
+socket.on("room:update",s=>{
+ state=s;enter();$("code").textContent="房间号 "+s.code;$("start").textContent=s.status==="finished"?"开始下一局":"开始游戏";
+ $("start").disabled=!(s.players.length>=2)&&(s.status!=="playing");
+ $("players").innerHTML=s.players.map(p=>`<div class="player ${s.turn===p.id?"active":""}"><div class="avatar">👤</div><div class="pname">${esc(p.name)} ${p.id===s.myId?"（你）":""}</div><div class="meta">筹码 ${p.chips} · 本轮 ${p.bet}</div><div class="status">${p.folded?"已弃牌":p.id===s.turn?"正在行动":p.seen?"已看牌":"闷牌"} ${p.isHost?"· 房主":""}</div></div>`).join("")+`<div class="center"><div class="tag">POT</div><div class="pot">${s.pot} 筹码</div><div class="meta">${esc(s.message||"等待中")}</div></div>`;
+ $("mycards").innerHTML=(s.myCards||[]).map(c=>`<div class="card ${"♥♦".includes(c.suit)?"red":""}"><span>${c.label}</span><span>${c.suit}</span></div>`).join("");
+ $("handname").textContent=s.myCards? "你的手牌":(s.status==="playing"?"轮到你时可查看手牌":"");
+ const mine=s.turn===s.myId&&s.status==="playing";$("actions").classList.toggle("hidden",!mine);
+ $("turnhint").textContent=s.status==="lobby"?"等待房主开始。至少需要两位玩家。":s.status==="finished"?"本局结束。房主可以开始下一局。":mine?"轮到你操作": "等待其他玩家操作……";
+ $("start").classList.toggle("hidden",!(s.status==="lobby"||s.status==="finished"));
+});
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+</script></body></html>
