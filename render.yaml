@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: poker-club-friends
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true

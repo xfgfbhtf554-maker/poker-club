@@ -1,0 +1,9 @@
+{
+  "name": "poker-club-friends",
+  "version": "1.0.0",
+  "private": true,
+  "description": "好友私人房间炸金花（纯娱乐虚拟筹码版）",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" }
+}
